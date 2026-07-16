@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Thermometer, Droplets, X, MessageSquare, Activity, TrendingDown, TrendingUp, Minus, FlaskConical, Clock, Cpu, ChevronRight } from 'lucide-react';
+import { Thermometer, Droplets, X, MessageSquare, Activity, TrendingDown, TrendingUp, Minus, FlaskConical, Clock, Cpu, ChevronRight, Beaker } from 'lucide-react';
 import type { Screen } from '../data/mockData';
 import type { MicState } from '../components/MicButton';
 
@@ -28,7 +28,7 @@ interface HomeProps {
 }
 
 export function Home({ onNavigate }: HomeProps) {
-  const [selected, setSelected] = useState<Tank | null>(TANKS[2]); // TQ-03 selected by default
+  const [selected, setSelected] = useState<Tank | null>(null);
   const [tab, setTab] = useState<DetailTab>('resumen');
 
   return (
@@ -61,20 +61,6 @@ export function Home({ onNavigate }: HomeProps) {
             />
           ))}
         </div>
-
-        {/* Mobile detail (replaces side panel) */}
-        <AnimatePresence>
-          {selected && (
-            <motion.div
-              className="mt-4 md:hidden"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 16 }}
-            >
-              <DetailPanel tank={selected} tab={tab} setTab={setTab} onClose={() => setSelected(null)} onNavigate={onNavigate} />
-            </motion.div>
-          )}
-        </AnimatePresence>
 
         {/* Quick stats row */}
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -112,23 +98,32 @@ export function Home({ onNavigate }: HomeProps) {
         </div>
       </div>
 
-      {/* ── Detail panel — desktop only ── */}
+      {/* ── Detail modal — opens on click ── */}
       <AnimatePresence>
         {selected && (
           <motion.div
-            key={selected.id}
-            initial={{ opacity: 0, x: 32 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 32 }}
-            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="hidden md:flex shrink-0 w-[360px] flex-col overflow-y-auto"
-            style={{
-              borderLeft: '1px solid rgba(255,255,255,0.07)',
-              background: 'rgba(2,5,10,0.82)',
-              backdropFilter: 'blur(24px)',
-            }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            onClick={() => setSelected(null)}
           >
-            <DetailPanel tank={selected} tab={tab} setTab={setTab} onClose={() => setSelected(null)} onNavigate={onNavigate} />
+            <div className="absolute inset-0" style={{ background: 'rgba(2,4,8,0.7)', backdropFilter: 'blur(8px)' }} />
+            <motion.div
+              key={selected.id}
+              initial={{ scale: 0.9, y: 20, opacity: 0 }}
+              animate={{ scale: 1, y: 0, opacity: 1 }}
+              exit={{ scale: 0.9, y: 20, opacity: 0 }}
+              transition={{ ease: [0.22, 1, 0.36, 1], duration: 0.3 }}
+              onClick={e => e.stopPropagation()}
+              className="relative z-10 w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl"
+              style={{
+                background: 'rgba(2,5,10,0.92)',
+                border: '1px solid rgba(255,170,0,0.15)',
+                backdropFilter: 'blur(24px)',
+                boxShadow: '0 0 40px rgba(255,170,0,0.08)',
+              }}
+            >
+              <DetailPanel tank={selected} tab={tab} setTab={setTab} onClose={() => setSelected(null)} onNavigate={onNavigate} />
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -136,84 +131,102 @@ export function Home({ onNavigate }: HomeProps) {
   );
 }
 
-// ─── Tank Card ────────────────────────────────────────────────────────────────
+// ─── Tank Card — holographic tank visual ───────────────────────────────────
 function TankCard({ tank, delay, selected, onClick }: { tank: Tank; delay: number; selected: boolean; onClick: () => void }) {
-  const TrendIcon = tank.trend === 'dropping' ? TrendingDown : tank.trend === 'rising' ? TrendingUp : Minus;
-  const trendColor = tank.trend === 'dropping' ? '#00e1ff' : tank.trend === 'rising' ? '#34d399' : 'rgba(74,96,112,0.7)';
-
   return (
     <motion.button
       onClick={onClick}
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, scale: 0.85 }}
+      animate={{ opacity: 1, scale: 1 }}
       transition={{ delay, ease: [0.22, 1, 0.36, 1] }}
-      whileHover={{ y: -2, transition: { duration: 0.18 } }}
-      whileTap={{ scale: 0.97 }}
-      className="relative rounded-2xl p-4 text-left transition-all duration-200"
+      whileHover={{ scale: 1.05 }}
+      whileTap={{ scale: 0.95 }}
+      className="relative flex flex-col items-center justify-center rounded-2xl py-3 transition-colors"
       style={{
-        background: selected
-          ? 'rgba(255,170,0,0.08)'
-          : 'rgba(6,12,20,0.7)',
-        border: selected
-          ? '1.5px solid rgba(255,170,0,0.4)'
-          : '1px solid rgba(255,255,255,0.07)',
-        backdropFilter: 'blur(16px)',
-        boxShadow: selected ? '0 0 24px rgba(255,170,0,0.12), inset 0 1px 0 rgba(255,170,0,0.08)' : 'none',
+        background: selected ? 'rgba(255,170,0,0.08)' : 'rgba(255,170,0,0.03)',
+        border: selected ? '1.5px solid rgba(255,170,0,0.4)' : '1px solid rgba(255,170,0,0.12)',
+        backdropFilter: 'blur(8px)',
       }}
     >
       {/* Tank ID */}
-      <div className="mb-2 flex items-center justify-between">
-        <span className="font-display text-sm font-black" style={{ color: selected ? '#FFAA00' : 'rgba(255,170,0,0.8)' }}>{tank.id}</span>
-        <TrendIcon size={12} style={{ color: trendColor }} />
-      </div>
+      <span className="absolute top-1.5 left-2 font-mono text-[9px] font-bold" style={{ color: selected ? '#FFAA00' : 'rgba(255,170,0,0.7)' }}>{tank.id}</span>
 
-      {/* Status */}
-      <div className="mb-3 flex items-center gap-1.5">
-        <span className="h-1.5 w-1.5 rounded-full" style={{ background: '#34d399', boxShadow: '0 0 5px rgba(52,211,153,0.7)', animation: 'live-pulse 2s ease-in-out infinite' }} />
-        <span className="font-mono text-[9px] font-bold uppercase tracking-widest" style={{ color: '#34d399' }}>Activo</span>
-      </div>
+      {/* Status dot */}
+      <span className="absolute top-2 right-2 h-2 w-2 rounded-full" style={{ background: '#34d399', boxShadow: '0 0 5px rgba(52,211,153,0.7)', animation: 'live-pulse 2s ease-in-out infinite' }} />
 
-      {/* Metrics */}
-      <div className="space-y-1.5 mb-4">
-        <div className="flex items-center gap-1.5">
-          <Thermometer size={11} style={{ color: 'rgba(74,96,112,0.6)' }} />
-          <span className="font-mono text-xs font-bold text-white">{tank.temp}°C</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Droplets size={11} style={{ color: 'rgba(74,96,112,0.6)' }} />
-          <span className="font-mono text-xs font-bold text-white">{tank.sg.toFixed(3)} SG</span>
-        </div>
-      </div>
+      {/* SVG tank */}
+      <HomeTankSVG size={70} progress={tank.fermentation} active={selected} />
 
-      {/* Fermentation % */}
-      <div>
-        <div className="font-display text-2xl font-black leading-none" style={{ color: selected ? '#FFAA00' : 'rgba(255,255,255,0.9)' }}>
-          {tank.fermentation}%
-        </div>
-        <div className="font-mono text-[9px] uppercase tracking-widest mt-0.5" style={{ color: 'rgba(74,96,112,0.65)' }}>Fermentación</div>
-        <div className="mt-2 h-1 overflow-hidden rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
-          <motion.div className="h-full rounded-full"
-            style={{ background: selected ? 'linear-gradient(90deg,#FFAA00,#FA6A00)' : 'linear-gradient(90deg,rgba(255,170,0,0.6),rgba(250,106,0,0.6))' }}
-            initial={{ width: 0 }}
-            animate={{ width: `${tank.fermentation}%` }}
-            transition={{ duration: 1, delay: delay + 0.2, ease: [0.22, 1, 0.36, 1] }}
-          />
-        </div>
-      </div>
+      {/* Recipe */}
+      <span className="mt-0.5 font-display text-[10px] font-bold" style={{ color: selected ? '#FFAA00' : 'rgba(255,255,255,0.8)' }}>{tank.recipe}</span>
 
-      {/* Recipe label */}
-      <div className="mt-2.5">
-        <span className="truncate font-mono text-[9px]" style={{ color: 'rgba(74,96,112,0.7)' }}>{tank.recipe}</span>
-      </div>
-
-      {/* Selected indicator */}
-      {selected && (
-        <motion.div layoutId="tank-selector"
-          className="absolute inset-0 rounded-2xl pointer-events-none"
-          style={{ border: '1.5px solid rgba(255,170,0,0.5)', boxShadow: 'inset 0 0 20px rgba(255,170,0,0.04)' }}
+      {/* Progress bar */}
+      <div className="mt-1 h-0.5 w-10 overflow-hidden rounded-full" style={{ background: 'rgba(255,255,255,0.06)' }}>
+        <motion.div className="h-full rounded-full"
+          style={{ background: 'linear-gradient(90deg,#FFAA00,#FA6A00)' }}
+          initial={{ width: 0 }}
+          animate={{ width: `${tank.fermentation}%` }}
+          transition={{ duration: 1, delay: delay + 0.15, ease: [0.22, 1, 0.36, 1] }}
         />
-      )}
+      </div>
     </motion.button>
+  );
+}
+
+function HomeTankSVG({ size, progress, active }: { size: number; progress: number; active: boolean }) {
+  const cx = size / 2;
+  const bodyW = size * 0.4;
+  const bodyH = size * 0.38;
+  const coneH = size * 0.12;
+  const topY = size * 0.18;
+  const bodyTop = topY + size * 0.03;
+  const bodyBottom = bodyTop + bodyH;
+  const coneBottom = bodyBottom + coneH;
+  const bodyLeft = cx - bodyW / 2;
+  const bodyRight = cx + bodyW / 2;
+  const beerLevel = bodyTop + bodyH * (1 - progress / 100 * 0.7);
+  const beerHeight = bodyBottom - beerLevel;
+  const gid = `home-tank-${size}`;
+
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} style={{ overflow: 'visible' }}>
+      <defs>
+        <linearGradient id={`${gid}-beer`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#E8A040" stopOpacity="0.7" />
+          <stop offset="100%" stopColor="#A8651E" stopOpacity="0.6" />
+        </linearGradient>
+        <filter id={`${gid}-glow`}>
+          <feGaussianBlur stdDeviation="1.5" result="blur" />
+          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+        </filter>
+      </defs>
+
+      {/* Glow */}
+      <motion.ellipse cx={cx} cy={bodyTop + bodyH * 0.4} rx={bodyW * 0.6} ry={bodyH * 0.5}
+        fill={`rgba(255,170,0,${active ? 0.12 : 0.06})`}
+        filter={`url(#${gid}-glow)`}
+        animate={{ opacity: [0.4, 0.8, 0.4] }}
+        transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+      />
+
+      {/* Beer fill */}
+      <rect x={bodyLeft} y={beerLevel} width={bodyW} height={beerHeight + coneH * 0.5} fill={`url(#${gid}-beer)`} />
+
+      {/* Tank outline */}
+      <path
+        d={`M ${bodyLeft} ${bodyTop} L ${bodyRight} ${bodyTop} L ${bodyRight} ${bodyBottom} L ${cx + bodyW * 0.2} ${coneBottom} L ${cx - bodyW * 0.2} ${coneBottom} L ${bodyLeft} ${bodyBottom} Z`}
+        fill="none" stroke="#FFAA00" strokeWidth="1.5" filter={`url(#${gid}-glow)`} opacity={active ? 1 : 0.8}
+      />
+
+      {/* Top cap */}
+      <ellipse cx={cx} cy={bodyTop} rx={bodyW * 0.35} ry={size * 0.02}
+        fill="rgba(255,200,80,0.15)" stroke="#FFD060" strokeWidth="1.2" />
+
+      {/* Valve */}
+      <line x1={cx} y1={coneBottom} x2={cx} y2={coneBottom + size * 0.04}
+        stroke="#FFAA00" strokeWidth="1.5" />
+      <circle cx={cx} cy={coneBottom + size * 0.045} r={size * 0.015} fill="#FFAA00" />
+    </svg>
   );
 }
 
